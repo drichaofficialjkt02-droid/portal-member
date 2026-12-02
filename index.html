@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Member & Cek Sisa Poin</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f4f6f1; margin: 0; padding: 16px; color: #1f241f; }
+    .container { max-width: 720px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+    .card { background: #fff; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    input, select { padding: 12px 14px; border: 1px solid #cfd6ce; border-radius: 10px; font-size: 15px; flex: 1; min-width: 150px; }
+    button { padding: 11px 16px; border: none; border-radius: 10px; background: #2c4c3b; color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; }
+    button.secondary { background: #e9ede8; color: #1f241f; }
+    button:hover { opacity: 0.92; }
+
+    .member-card { border: 1px solid #e2e8e0; border-radius: 16px; padding: 20px; background: linear-gradient(180deg, #ffffff 0%, #f9fbf8 100%); }
+    .poin-highlight { background: #2c4c3b; color: #fff; border-radius: 14px; padding: 16px 20px; margin: 14px 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .poin-angka { font-size: 32px; font-weight: bold; line-height: 1.1; }
+    .badge { display: inline-block; background: #eaf4ec; color: #1f4d36; padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: bold; margin-top: 6px; }
+
+    .codes-grid { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+    .code-box { background: #ffffff; border: 2px solid #e5e7eb; border-radius: 14px; padding: 16px; text-align: center; flex: 1; min-width: 220px; }
+    .qr-wrapper { background: #ffffff; padding: 12px; display: inline-block; border-radius: 10px; }
+    .code-box svg#barcode { width: 100%; max-width: 230px; height: 70px; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .btn-group button { flex: 1; min-width: 140px; }
+
+    .link-preview { background: #f8fafc; border: 1px dashed #cbd5e1; padding: 10px 12px; border-radius: 8px; font-size: 12px; color: #475569; word-break: break-all; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    td, th { padding: 9px 8px; text-align: left; border-bottom: 1px solid #eee; }
+    .status { font-size: 13px; color: #555; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h2 style="margin:0; font-size:20px;">Kartu Member & Cek Sisa Poin</h2>
+        <small style="color:#555;">Cek saldo poin, status reward, QR Code & Barcode member</small>
+      </div>
+      <div class="row" style="margin:0;" id="navButtons">
+        <button class="secondary" onclick="muatData()">Refresh</button>
+        <button class="secondary" onclick="tampilTab('member')">Cek Poin</button>
+        <button id="btnAdmin" onclick="tampilTab('admin')">Admin</button>
+      </div>
+    </div>
+
+    <div class="status" id="statusTeks">Memuat data poin member...</div>
+
+    <div id="tabMember" class="card">
+      <div id="boxPencarian">
+        <h3 style="margin-top:0; font-size:16px;">Cari Data Member</h3>
+        <div class="row">
+          <input type="text" id="cariId" placeholder="ID Member (mis. M001)" onkeyup="cekMember()" />
+          <input type="text" id="cariWa" placeholder="No. WhatsApp (opsional)" onkeyup="cekMember()" />
+        </div>
+      </div>
+      <div id="hasilMember"></div>
+    </div>
+
+    <div id="tabAdmin" style="display:none;">
+      <div class="card">
+        <h3 style="margin-top:0;">Catat Belanja Member</h3>
+        <div class="row">
+          <select id="belanjaMember"></select>
+          <select id="belanjaChannel">
+            <option>Shopee</option>
+            <option>TikTok Shop</option>
+            <option>Tokopedia</option>
+            <option>Lazada</option>
+            <option>Blibli</option>
+            <option>WhatsApp / Offline</option>
+          </select>
+          <input type="text" id="belanjaInvoice" placeholder="No. Pesanan / Invoice" />
+        </div>
+        <div class="row">
+          <input type="number" id="belanjaNominal" placeholder="Total Belanja (Rp), mis. 300000" />
+          <input type="text" id="belanjaCatatan" placeholder="Catatan / Produk Dibeli" />
+          <button onclick="simpanBelanja()">Simpan Belanja</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Tukar Poin / Klaim Reward</h3>
+        <div class="row">
+          <select id="klaimMember"></select>
+          <select id="klaimProduk"></select>
+          <select id="klaimChannel">
+            <option>WhatsApp / Offline</option>
+            <option>Shopee</option>
+            <option>TikTok Shop</option>
+            <option>Tokopedia</option>
+          </select>
+          <input type="text" id="klaimCatatan" placeholder="Catatan / No. Pesanan Sisipan" />
+          <button onclick="simpanKlaim()">Klaim Reward</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Tambah Member Baru</h3>
+        <div class="row">
+          <input type="text" id="newId" placeholder="ID Member (mis. M001)" />
+          <input type="text" id="newNama" placeholder="Nama Pelanggan" />
+          <input type="text" id="newWa" placeholder="No. WhatsApp" />
+          <input type="text" id="newUser" placeholder="Username Marketplace" />
+          <button onclick="tambahMember()">Tambah Member</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Daftar & Edit Member</h3>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Nama</th><th>No. WA</th><th>Username</th><th>Poin</th><th>Aksi</th></tr>
+          </thead>
+          <tbody id="tabelMember"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Katalog Reward</h3>
+        <table>
+          <thead>
+            <tr><th>Produk Reward</th><th>Poin</th><th>Aksi</th></tr>
+          </thead>
+          <tbody id="tabelReward"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. TEMPEL URL WEB APP APPS SCRIPT (/exec):
+    const API_URL = "https://script.google.com/macros/s/AKfycbykFftt9M5xnNJzCXnooKCV7jOYx6jwwMRS-WwQs6nNoCKUrvTQMcvqYYAoUFwJvSzF-g/exec";
+
+    // 2. OPSIONAL: Isi URL GitHub Pages jika ingin dikunci manual, atau biarkan kosong agar otomatis ikut alamat GitHub Pages saat dibuka.
+    // Contoh: const GITHUB_PAGES_URL = "https://username.github.io/portal-member";
+    const GITHUB_PAGES_URL = "";
+
+    let db = { members: [], rewards: [] };
+    let modeCustomerLangsung = false;
+
+    function getBaseUrl() {
+      if (GITHUB_PAGES_URL && !GITHUB_PAGES_URL.includes("TEMPEL_")) {
+        return GITHUB_PAGES_URL.replace(/\/+$/, "");
+      }
+      if (window.location.protocol.startsWith("http")) {
+        const cleanUrl = window.location.href.split("?")[0].split("#")[0];
+        return cleanUrl.replace(/\/index\.html$/i, "").replace(/\/+$/, "");
+      }
+      return "";
+    }
+
+    function buatLinkCustomer(memberId) {
+      const base = getBaseUrl();
+      return base ? `${base}/?member=${encodeURIComponent(memberId)}` : `?member=${encodeURIComponent(memberId)}`;
+    }
+
+    function bersihkanHp(nomor) {
+      let d = String(nomor || "").replace(/\D/g, "");
+      if (d.startsWith("62")) d = "0" + d.slice(2);
+      return d;
+    }
+
+    function tampilTab(tab) {
+      document.getElementById("tabMember").style.display = tab === "member" ? "block" : "none";
+      document.getElementById("tabAdmin").style.display = tab === "admin" ? "block" : "none";
+    }
+
+    function cekParameterUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const mParam = params.get("member");
+      if (mParam) {
+        modeCustomerLangsung = true;
+        document.getElementById("cariId").value = mParam;
+        document.getElementById("boxPencarian").style.display = "none";
+        document.getElementById("btnAdmin").style.display = "none";
+      }
+    }
+
+    async function muatData() {
+      const st = document.getElementById("statusTeks");
+      st.textContent = "Mengambil data terbaru...";
+      try {
+        const res = await fetch(API_URL);
+        db = await res.json();
+        renderAdmin();
+        cekMember();
+        st.textContent = modeCustomerLangsung
+          ? "Kartu member terhubung."
+          : "Tersinkron (" + (db.members ? db.members.length : 0) + " member aktif).";
+      } catch (err) {
+        st.textContent = "Gagal memuat data. Periksa URL Web App Apps Script dan akses Anyone.";
+      }
+    }
+
+    function renderAdmin() {
+      const members = db.members || [];
+      const rewards = db.rewards || [];
+
+      const opsiMember = members.map(m =>
+        `<option value="${m.id}">${m.id} — ${m.nama} (${m.poin} poin)</option>`
+      ).join("");
+
+      document.getElementById("belanjaMember").innerHTML = opsiMember || "<option>Belum ada member</option>";
+      document.getElementById("klaimMember").innerHTML = opsiMember || "<option>Belum ada member</option>";
+
+      document.getElementById("klaimProduk").innerHTML = rewards.map(r =>
+        `<option value="${r.produk}">${r.produk} (${r.poin} poin)</option>`
+      ).join("");
+
+      document.getElementById("tabelMember").innerHTML = members.map(m => `
+        <tr>
+          <td><strong>${m.id}</strong></td>
+          <td><input type="text" id="m_nama_${m.row}" value="${m.nama}" /></td>
+          <td><input type="text" id="m_wa_${m.row}" value="${m.wa}" /></td>
+          <td><input type="text" id="m_user_${m.row}" value="${m.username}" /></td>
+          <td><strong>${m.poin}</strong></td>
+          <td><button onclick="simpanEditMember(${m.row})">Simpan</button></td>
+        </tr>
+      `).join("");
+
+      document.getElementById("tabelReward").innerHTML = rewards.map(r => `
+        <tr>
+          <td><input type="text" id="prod_${r.row}" value="${r.produk}" /></td>
+          <td><input type="number" id="poin_${r.row}" value="${r.poin}" /></td>
+          <td><button onclick="simpanReward(${r.row})">Simpan</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function salinLink(memberId) {
+      const link = buatLinkCustomer(memberId);
+      navigator.clipboard.writeText(link).then(() => {
+        alert("Link cek poin disalin:\n" + link);
+      });
+    }
+
+    function salinPesanWA(nama, memberId, poin) {
+      const link = buatLinkCustomer(memberId);
+      const teks = `Halo Kak ${nama}!\nSisa poin membership Kakak saat ini: *${poin} poin* (ID: ${memberId}).\n\nCek sisa poin, status reward & QR member Kakak di link berikut:\n${link}`;
+      navigator.clipboard.writeText(teks).then(() => {
+        alert("Pesan WhatsApp + link berhasil disalin.");
+      });
+    }
+
+    function downloadQR(memberId) {
+      const canvas = document.querySelector("#qrcode canvas");
+      if (!canvas) {
+        alert("QR Code belum tersedia.");
+        return;
+      }
+      const pad = 24;
+      const out = document.createElement("canvas");
+      out.width = canvas.width + pad * 2;
+      out.height = canvas.height + pad * 2;
+      const ctx = out.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(canvas, pad, pad);
+
+      const a = document.createElement("a");
+      a.download = `QR-Member-${memberId}.png`;
+      a.href = out.toDataURL("image/png");
+      a.click();
+    }
+
+    function cekMember() {
+      const idInput = document.getElementById("cariId").value.trim().toLowerCase();
+      const waInput = bersihkanHp(document.getElementById("cariWa").value.trim());
+      const box = document.getElementById("hasilMember");
+
+      if (!idInput && !waInput) {
+        box.innerHTML = "<small style='color:#666;'>Ketik ID Member (mis. M001) untuk melihat sisa poin, QR Code & Barcode.</small>";
+        return;
+      }
+
+      const members = db.members || [];
+      const rewards = db.rewards || [];
+
+      const m = members.find(x => {
+        const cocokId = !idInput || String(x.id).toLowerCase() === idInput || String(x.id).toLowerCase().includes(idInput);
+        const cocokWa = !waInput || bersihkanHp(x.wa).includes(waInput);
+        return cocokId && cocokWa;
+      });
+
+      if (!m) {
+        box.innerHTML = "<p style='color:#b91c1c;'>Data member tidak ditemukan. Periksa kembali ID Member atau nomor WhatsApp.</p>";
+        return;
+      }
+
+      const rewardCocok = rewards.filter(r => m.poin >= r.poin).map(r => `${r.produk} (${r.poin} poin)`);
+      const linkCust = buatLinkCustomer(m.id);
+
+      box.innerHTML = `
+        <div class="member-card">
+          <div style="font-size:13px; color:#555;">ID Member: <strong>${m.id}</strong> • Akun: <strong>${m.username || "-"}</strong></div>
+          <h3 style="margin:4px 0 0 0; font-size:20px;">${m.nama}</h3>
+
+          <div class="poin-highlight">
+            <div>
+              <div style="font-size:12px; opacity:0.85;">SISA POIN KAMU</div>
+              <div class="poin-angka">${m.poin} <span style="font-size:16px; font-weight:normal;">Poin</span></div>
+            </div>
+            <div style="text-align:right; font-size:13px;">
+              <div>Total Order: <strong>${m.totalOrder}x</strong></div>
+              <div>Masa Berlaku: <strong>${m.berlakuSd || "-"}</strong></div>
+            </div>
+          </div>
+
+          <div class="badge">${rewardCocok.length ? "Siap Ditukar: " + rewardCocok.join(", ") : "Belum cukup poin untuk tukar reward"}</div>
+
+          <div class="codes-grid">
+            <div class="code-box">
+              <div class="qr-wrapper"><div id="qrcode"></div></div><br>
+              <small><strong>Scan QR untuk Cek Poin</strong></small>
+            </div>
+            <div class="code-box">
+              <svg id="barcode"></svg><br>
+              <small><strong>Barcode ID: ${m.id}</strong></small>
+            </div>
+          </div>
+
+          <div class="btn-group">
+            <button onclick="salinPesanWA('${String(m.nama).replace(/'/g, "\\'")}', '${m.id}', ${m.poin})">Salin Chat WA + Link</button>
+            <button class="secondary" onclick="salinLink('${m.id}')">Salin Link Saja</button>
+            <button class="secondary" onclick="downloadQR('${m.id}')">Download QR (PNG)</button>
+          </div>
+
+          <div class="link-preview">
+            <strong>Link Pribadi Member:</strong><br>${linkCust}
+          </div>
+        </div>
+      `;
+
+      new QRCode(document.getElementById("qrcode"), {
+        text: linkCust,
+        width: 200,
+        height: 200,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      JsBarcode("#barcode", String(m.id), {
+        format: "CODE128",
+        width: 2.5,
+        height: 60,
+        displayValue: true,
+        fontSize: 14,
+        margin: 8
+      });
+    }
+
+    async function kirimKeSheet(data) {
+      document.getElementById("statusTeks").textContent = "Menyimpan ke Google Sheets...";
+      await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify(data)
+      });
+      await muatData();
+    }
+
+    function simpanBelanja() {
+      kirimKeSheet({
+        action: "catatBelanja",
+        id: document.getElementById("belanjaMember").value,
+        channel: document.getElementById("belanjaChannel").value,
+        noPesanan: document.getElementById("belanjaInvoice").value,
+        nominal: document.getElementById("belanjaNominal").value,
+        catatan: document.getElementById("belanjaCatatan").value
+      });
+    }
+
+    function simpanKlaim() {
+      kirimKeSheet({
+        action: "tukarReward",
+        id: document.getElementById("klaimMember").value,
+        produk: document.getElementById("klaimProduk").value,
+        channel: document.getElementById("klaimChannel").value,
+        catatan: document.getElementById("klaimCatatan").value
+      });
+    }
+
+    function tambahMember() {
+      kirimKeSheet({
+        action: "tambahMember",
+        id: document.getElementById("newId").value,
+        nama: document.getElementById("newNama").value,
+        wa: document.getElementById("newWa").value,
+        username: document.getElementById("newUser").value
+      });
+    }
+
+    function simpanEditMember(row) {
+      kirimKeSheet({
+        action: "editMember",
+        row: row,
+        nama: document.getElementById("m_nama_" + row).value,
+        wa: document.getElementById("m_wa_" + row).value,
+        username: document.getElementById("m_user_" + row).value
+      });
+    }
+
+    function simpanReward(row) {
+      kirimKeSheet({
+        action: "updateReward",
+        row: row,
+        produk: document.getElementById("prod_" + row).value,
+        poin: document.getElementById("poin_" + row).value
+      });
+    }
+
+    cekParameterUrl();
+    muatData();
+  </script>
+</body>
+</html>
