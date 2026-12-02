@@ -38,17 +38,26 @@
 </head>
 <body>
   <div class="container">
-    <div class="header">
-      <div>
-        <h2 style="margin:0; font-size:20px;">Kartu Member & Cek Sisa Poin</h2>
-        <small style="color:#555;">Cek saldo poin, status reward, QR Code & Barcode member</small>
-      </div>
-      <div class="row" style="margin:0;" id="navButtons">
-        <button class="secondary" onclick="muatData()">Refresh</button>
-        <button class="secondary" onclick="tampilTab('member')">Cek Poin</button>
-        <button id="btnAdmin" onclick="tampilTab('admin')">Admin</button>
-      </div>
+  <div class="header">
+  <div style="display:flex; align-items:center; gap:12px;">
+    <img
+      src="Logo Dricha tiktok_jakarta.png"
+      alt="Logo Dricha"
+      style="height:48px; width:auto;"
+    />
+
+    <div>
+      <h2 style="margin:0; font-size:20px;">Kartu Member & Cek Sisa Poin</h2>
+      <small style="color:#555;">Cek saldo poin, status reward, QR Code & Barcode member</small>
     </div>
+  </div>
+
+  <div class="row" style="margin:0;" id="navButtons">
+    <button class="secondary" onclick="muatData()">Refresh</button>
+    <button class="secondary" onclick="tampilTab('member')">Cek Poin</button>
+    <button id="btnAdmin" onclick="tampilTab('admin')">Admin</button>
+  </div>
+</div>
 
     <div class="status" id="statusTeks">Memuat data poin member...</div>
 
